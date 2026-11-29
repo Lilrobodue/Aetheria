@@ -263,8 +263,8 @@ export const words = {
   title: "Aetheria's music",
   subtitle: 'Free. Each track downloads once and is kept on this device.',
   back: 'Back to Import music',
-  /** Decision 8 C (A's line, then the licence). */
-  credit: 'Music by Aetheria · Big Banana Studios. Free to play in Aetheria.',
+  /** Decision 8 C (A's line, then the licence). v16.14.4 (the user, 28 Nov 2026): his artist name and the studio's team. */
+  credit: 'Music by TheyCallmeJobo & The Big Banana Studios Team. Free to play in Aetheria.',
   /** v16.13.2 (the user, 15 Nov 2026): the mastering credit, its own line under the credit. */
   mastering: "Mastered by Masterchannel's Wez Clarke.",
   licence: 'Shared under Creative Commons BY-NC 4.0: share it with credit, never sell it.',

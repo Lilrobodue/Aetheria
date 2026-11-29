@@ -164,6 +164,7 @@ const LIST: FreeTrack[] = parseFreeList({
   eq(Object.values(PLAYLIST_NAMES), ['Aetheria · Instrumentals', 'Aetheria · Songs'], "decision 7 A's names");
   eq(words.groupName('all', 222), 'All 222 tracks', 'the All row');
   ok(words.credit.includes('Big Banana Studios') && words.licence.includes('BY-NC 4.0'), 'decision 8 C: the credit, then the licence');
+  eq(words.credit, 'Music by TheyCallmeJobo & The Big Banana Studios Team. Free to play in Aetheria.', "v16.14.4: the user's artist name and the studio's team (28 Nov 2026)");
   eq(words.mastering, "Mastered by Masterchannel's Wez Clarke.", 'v16.13.2: the mastering credit (the user, 15 Nov 2026)');
 }
 
