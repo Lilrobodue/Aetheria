@@ -109,7 +109,7 @@ test.describe('phone', () => {
     await expect(sheet(page).getByTestId('free-group-all')).toContainText('All 5 tracks');
     await expect(sheet(page).getByTestId('free-add-instrumental')).toHaveAccessibleName('Add the 2 instrumentals');
     await expect(sheet(page).getByTestId('free-group-instrumental')).toContainText('2 tracks');
-    await expect(sheet(page).getByTestId('free-credit')).toContainText('Music by Aetheria · Big Banana Studios. Free to play in Aetheria.');
+    await expect(sheet(page).getByTestId('free-credit')).toContainText('Music by TheyCallmeJobo & The Big Banana Studios Team. Free to play in Aetheria.');
     // v16.13.2: the mastering credit, its own line right under the credit.
     await expect(sheet(page).getByTestId('free-mastering')).toHaveText("Mastered by Masterchannel's Wez Clarke.");
     await expect(sheet(page).locator('[data-testid="free-credit"] > p').nth(1)).toHaveAttribute('data-testid', 'free-mastering');
