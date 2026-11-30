@@ -174,7 +174,7 @@ const LIST: FreeTrack[] = parseFreeList({
   const list = parseFreeList(raw);
   eq(raw.tracks.length, 222, 'the shipped list has 222 rows');
   eq(list.length, 222, 'and every one holds together');
-  eq([list.filter((t) => t.kind === 'instrumental').length, list.filter((t) => t.kind === 'song').length], [83, 139], '83 instrumentals, 139 songs (v16.14.5)');
+  eq([list.filter((t) => t.kind === 'instrumental').length, list.filter((t) => t.kind === 'song').length], [81, 141], '81 instrumentals, 141 songs (v16.14.6)');
   // v16.14.5 (the user, 30 Nov 2026): 11 tracks swapped for 11 from their Gnosis for aetheria set, and three instrumentals
   // that had been filed as songs moved.
   const swapTitles = new Set(list.map((t) => t.title));
@@ -186,6 +186,16 @@ const LIST: FreeTrack[] = parseFreeList({
   eq(IN.filter((t) => !swapTitles.has(t)), [], 'v16.14.5: the 11 swapped in are there');
   eq(['Churning Thoughts', 'Electricfied Deamon', 'Headed out'].map((n) => list.find((t) => t.title === n)?.kind), ['instrumental', 'instrumental', 'instrumental'],
     'v16.14.5: Churning Thoughts, Electricfied Deamon and Headed out are instrumentals');
+  // v16.14.6 (the user, 30 Nov 2026): 14 more out (their second "Switch out" list, and the rest of the Akabo Collab Album:
+  // songs made for other businesses), 14 songs in from the same Gnosis set (no instrumentals were left to swap in).
+  const OUT2 = ['End Of Days Survival Guide', 'Again And Again And Again', 'Eternal Dreams (Instrumental)', 'Insatiable', 'Lunar Quantum Temple',
+    'Money To Ash', "Outcasts' Lament: A Struggle for Sanity", 'The Depths Below', 'Wild West Feeling',
+    'Crazy Love', 'Ignorance In Control', 'Rally Against the Ruling Class', 'The Lone Wolf', 'Wanna Be'];
+  const IN2 = ['Home Free', 'Running Through The Fields', 'The Nothing That is Everything', 'The Climb (_-_)', 'Outlaws', 'Unbound',
+    'Sacred Smoke Rising', 'Surrender To The Vibe', 'Desert Destiny', 'Ignite The Spark', 'Made for you.', 'Courage Within', 'Letting Go',
+    'Galactic Awakening'];
+  eq(OUT2.filter((t) => swapTitles.has(t)), [], 'v16.14.6: the 14 swapped out are gone');
+  eq(IN2.map((t) => list.find((x) => x.title === t)?.kind), IN2.map(() => 'song'), 'v16.14.6: the 14 swapped in are there, all songs');
   const all = new Set([...GUT_CRYSTALS, ...HEART_CRYSTALS, ...HEAD_CRYSTALS]);
   eq(list.filter((t) => !all.has(t.closestSolfeggio)).map((t) => t.title), [], 'every crystal is one of the 27');
   eq(list.filter((t) => t.scanRate !== DEEP_SCAN_RATE).map((t) => t.title), [], 'every reading at DEEP_SCAN_RATE (v16.8.1: the same on every device)');

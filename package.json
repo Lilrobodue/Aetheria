@@ -1,7 +1,7 @@
 {
-  "name": "v16.14.5-aetheria:-harmonic-resonance-player",
+  "name": "v16.14.6-aetheria:-harmonic-resonance-player",
   "private": true,
-  "version": "16.14.5",
+  "version": "16.14.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
