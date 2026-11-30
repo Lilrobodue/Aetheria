@@ -435,15 +435,15 @@ test('F10. classic: the three buttons add their groups; the line and Stop under 
   expect(dialogs).toEqual([]);
 });
 
-test('F12. the shipped list (no test list): 222 tracks, 85 instrumentals and 137 songs, their sizes; nothing fetched', async ({ page }) => {
+test('F12. the shipped list (no test list): 222 tracks, 83 instrumentals and 139 songs (v16.14.5), their sizes; nothing fetched', async ({ page }) => {
   test.setTimeout(90_000);
   const site = await serveMusic(page);
   const dialogs = await openNewLayout(page);
   await phoneSize(page);
   await openFreePanel(page);
   await expect(sheet(page).getByTestId('free-group-all')).toContainText(/^All 222 tracks222 tracks · 8\d\d MB · 1\d\.\d h/);
-  await expect(sheet(page).getByTestId('free-group-instrumental')).toContainText('85 tracks · 3');
-  await expect(sheet(page).getByTestId('free-group-song')).toContainText('137 tracks · 5');
+  await expect(sheet(page).getByTestId('free-group-instrumental')).toContainText('83 tracks · 3');
+  await expect(sheet(page).getByTestId('free-group-song')).toContainText('139 tracks · 5');
   await sheet(page).getByTestId('free-choose').click();
   await expect(sheet(page).getByTestId('free-track')).toHaveCount(222);
   expect(site.hits).toEqual([]);

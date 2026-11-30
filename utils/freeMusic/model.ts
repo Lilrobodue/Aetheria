@@ -1,6 +1,6 @@
 // utils/freeMusic/model.ts (v16.13, "Aetheria's 222"; review page aeb068c3, the user's answers of 15 Nov 2026)
 //
-// Aetheria's own music, free: 222 tracks (85 instrumentals, 137 songs, OGG Opus 128 kbps) on their own GitHub Pages
+// Aetheria's own music, free: 222 tracks (83 instrumentals, 139 songs since v16.14.5, OGG Opus 128 kbps) on their own GitHub Pages
 // site (decision 1 A), that a listener adds to their library (2 A) as a group or one by one (3 A). The app ships the
 // track list (aetheria222.json): each track's fixed id, title, length, size and the Deep Scan reading the app itself
 // made of that very file (4 A, desktop Chrome, DEEP_SCAN_RATE: the crystal any device would read), its key, and the

@@ -437,14 +437,38 @@
   {
    "file": "utils/freeMusic/aetheria222.json",
    "verdict": "allowed:work-title",
+   "words": "cellular",
+   "text": "Cellular Awakening"
+  },
+  {
+   "file": "utils/freeMusic/aetheria222.json",
+   "verdict": "allowed:work-title",
    "words": "medical",
    "text": "Mother Nature's Medicine"
   },
   {
    "file": "utils/freeMusic/aetheria222.json",
    "verdict": "allowed:data",
+   "words": "cellular",
+   "text": "aetheria-cellular-awakening"
+  },
+  {
+   "file": "utils/freeMusic/aetheria222.json",
+   "verdict": "allowed:data",
    "words": "medical",
    "text": "aetheria-mother-natures-medicine"
+  },
+  {
+   "file": "utils/freeMusic/aetheria222.json",
+   "verdict": "allowed:data",
+   "words": "cellular",
+   "text": "tracks/cellular-awakening.env"
+  },
+  {
+   "file": "utils/freeMusic/aetheria222.json",
+   "verdict": "allowed:data",
+   "words": "cellular",
+   "text": "tracks/cellular-awakening.ogg"
   },
   {
    "file": "utils/freeMusic/aetheria222.json",
