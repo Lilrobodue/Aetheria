@@ -1,6 +1,6 @@
 // e2e/tests/free-music.spec.ts (v16.13, "Aetheria's 222"; review page aeb068c3, the user's answers of 15 Nov 2026)
 //
-// The free music, end to end, against a fake of its site: page.route answers MUSIC_BASE with short Ogg Opus tones and
+// The free music, end to end, against a fake of its sites: page.route answers every music site with short Ogg Opus tones and
 // envelope files, and a dev build's window.__aetheriaFreeList replaces the shipped list with a small one whose sizes
 // are the tones'. The last test reads the shipped list itself (no download).
 //   F1 a group: fixed ids, titles, lengths, the list's reading (Deep Scan's, at its rate), the key and the envelope;
@@ -9,26 +9,29 @@
 //      the rest.   F4 a short download is refused.        F5 Stop.   F6 Choose tracks: one track.
 //   F7 a reload keeps them (ids, crystals, envelopes, playlists).    F8 the empty Library's offer opens the panel.
 //   F9 nothing is fetched before a tap; the music site alone after.  F10 classic's three buttons.
-//   F11 a track whose envelope file fails comes in without one.      F12 the shipped list: 222, its groups and sizes.
+//   F11 a track whose envelope file fails comes in without one.      F12 the shipped list: 396, its groups and sizes.
+//   F17 (v16.15) a track on the second music site comes from there alone, with its reading, key and envelope; one on
+//      the first from the first. (Test Ember lives on aetheria-music-2 in every test: the fake site answers every
+//      music site, and a hit on a site other than the first reads "<site>/<path>".)
 
 import { type Page, type Route } from '@playwright/test';
 import { test, expect, ON_DEVICE } from './fixtures';
 import { openNewLayout, openApp, openLibraryTab, libraryState, cacheCounts, PHONE_VIEWPORT, phoneSize, rowMenu, stubStorageFull } from './helpers';
 import { MEDIA, ffmpegAvailable } from './media';
-import { MUSIC_BASE, envelopeBytes, PLAYLIST_NAMES } from '../../utils/freeMusic/model.ts';
+import { MUSIC_ORIGIN, MUSIC_SITE, isMusicUrl, envelopeBytes, PLAYLIST_NAMES } from '../../utils/freeMusic/model.ts';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 const TONE = () => MEDIA.oggOpus(2);
 const ENV = Buffer.from(envelopeBytes({ fps: 20, sub: new Uint8Array(40).fill(30), bass: new Uint8Array(40).fill(200), mid: new Uint8Array(40).fill(90), high: new Uint8Array(40).fill(50) }));
 const CHROMA = [0.1, 0.05, 0.1, 0.05, 0.1, 0.1, 0.05, 0.1, 0.05, 0.1, 0.1, 0.1];
 
-interface Fixture { id: string; title: string; slug: string; kind: 'instrumental' | 'song'; crystal: number }
+interface Fixture { id: string; title: string; slug: string; kind: 'instrumental' | 'song'; crystal: number; site?: string }
 const TRACKS: Fixture[] = [
   { id: 'aetheria-test-glow', title: 'Test Glow', slug: 'test-glow', kind: 'instrumental', crystal: 528 },
   { id: 'aetheria-test-river', title: "Test River's Edge", slug: 'test-river', kind: 'instrumental', crystal: 1449 },
   { id: 'aetheria-test-stone', title: 'Test Stone', slug: 'test-stone', kind: 'song', crystal: 3150 },
   { id: 'aetheria-test-lantern', title: 'Test Lantern: Night', slug: 'test-lantern', kind: 'song', crystal: 6336 },
-  { id: 'aetheria-test-ember', title: 'Test Ember', slug: 'test-ember', kind: 'song', crystal: 174 },
+  { id: 'aetheria-test-ember', title: 'Test Ember', slug: 'test-ember', kind: 'song', crystal: 174, site: 'aetheria-music-2' }, // v16.15
 ];
 const ids = (kind?: 'instrumental' | 'song') => TRACKS.filter((t) => !kind || t.kind === kind).map((t) => t.id);
 
@@ -39,6 +42,7 @@ function testList(size: number) {
       id: t.id, title: t.title, file: `tracks/${t.slug}.ogg`, kind: t.kind, duration: 2, size,
       harmonicFreq: t.crystal + 0.4, closestSolfeggio: t.crystal, harmonicDeviation: 0.4, scanRate: 48000, isAetheriaCandidate: false,
       chroma: CHROMA, chromaA4Hz: 440.1, musicKey: 'Am', keyConfidence: 0.7, chromaVersion: 1, env: `tracks/${t.slug}.env`,
+      ...(t.site ? { site: t.site } : {}),
     })),
   };
 }
@@ -49,8 +53,10 @@ interface Site { hits: string[]; fail: Set<string>; short: Set<string>; delayMs:
 async function serveMusic(page: Page): Promise<Site> {
   const tone = TONE();
   const site: Site = { hits: [], fail: new Set(), short: new Set(), delayMs: 0, hold: null, holdPath: null };
-  await page.route(`${MUSIC_BASE}**`, async (route: Route) => {
-    const path = new URL(route.request().url()).pathname.replace(/^\/aetheria-music\//, '');
+  // v16.15: every music site (the first's paths as before, another's as "<site>/<path>").
+  await page.route(`${MUSIC_ORIGIN}/aetheria-music*/**`, async (route: Route) => {
+    const m = /^\/(aetheria-music(?:-\d+)?)\/(.*)$/.exec(new URL(route.request().url()).pathname);
+    const path = !m ? '?' : m[1] === MUSIC_SITE ? m[2] : `${m[1]}/${m[2]}`;
     site.hits.push(path);
     if (site.hold && (site.holdPath === null || site.holdPath === path)) await site.hold;
     if (site.delayMs) await new Promise((r) => setTimeout(r, site.delayMs));
@@ -178,7 +184,7 @@ test.describe('phone', () => {
     // The songs in the list's order: Stone, Lantern, Ember. Stone comes, Lantern fails, Ember is never asked for.
     await expect(statusLine(page)).toHaveText('Stopped after 1 of 3 tracks: the music site couldn\'t send "Test Lantern: Night". Try again later for the rest.', { timeout: 30_000 });
     expect((await libraryState(page)).libraryIds).toEqual(['aetheria-test-stone']);
-    expect(site.hits).not.toContain('tracks/test-ember.ogg');
+    expect(site.hits.filter((h) => h.endsWith('tracks/test-ember.ogg')), 'Ember is never asked for, from either site').toEqual([]);
     expect((await freePlaylist(page, 'song')).map((p) => p.ids), 'the one that came is in its playlist').toEqual([['aetheria-test-stone']]);
     await expect(sheet(page).getByTestId('free-group-song')).toContainText('2 more tracks');
     site.fail.clear();
@@ -253,6 +259,32 @@ test.describe('phone', () => {
     expect(dialogs).toEqual([]);
   });
 
+  test('F17. v16.15: a track on the second music site comes from there alone, with its reading, key and envelope; a first-site track from the first', async ({ page }) => {
+    test.setTimeout(120_000);
+    const site = await serveMusic(page);
+    await seedList(page);
+    const dialogs = await openNewLayout(page);
+    await phoneSize(page);
+    await openFreePanel(page);
+    await sheet(page).getByTestId('free-choose').click();
+    await sheet(page).getByRole('button', { name: 'Add Test Ember', exact: true }).click();
+    await expect(sheet(page).getByRole('button', { name: 'Added: Test Ember is in your library', exact: true })).toHaveText('Added', { timeout: 30_000 });
+    expect(site.hits, 'its audio and its envelope, both from the second site').toEqual(['aetheria-music-2/tracks/test-ember.ogg', 'aetheria-music-2/tracks/test-ember.env']);
+    await sheet(page).getByRole('button', { name: 'Add Test Stone', exact: true }).click();
+    await expect(sheet(page).getByRole('button', { name: 'Added: Test Stone is in your library', exact: true })).toHaveText('Added', { timeout: 30_000 });
+    expect(site.hits.slice(2), 'a first-site track: from the first').toEqual(['tracks/test-stone.ogg', 'tracks/test-stone.env']);
+    const st = await libraryState(page);
+    expect(st.libraryIds).toEqual(['aetheria-test-ember', 'aetheria-test-stone']);
+    expect(st.crystals).toEqual([174, 3150]);
+    await expect.poll(async () => { const c = await cacheCounts(page); return [c.blobs, c.meta, c.envScan, c.keyed]; }, { timeout: 15_000 }).toEqual([2, 2, 2, 2]);
+    expect(await storedReadings(page), "both stored as Deep Scan's own reading, with the key").toEqual([
+      ['aetheria-test-ember', 'scan', 48000, 174, 'Am'],
+      ['aetheria-test-stone', 'scan', 48000, 3150, 'Am'],
+    ]);
+    expect((await freePlaylist(page, 'song')).map((p) => p.ids), 'one songs playlist, whichever site').toEqual([['aetheria-test-ember', 'aetheria-test-stone']]);
+    expect(dialogs).toEqual([]);
+  });
+
   test('F7. a reload keeps them: ids, readings, keys, envelopes and the playlists', async ({ page }) => {
     test.setTimeout(150_000);
     await serveMusic(page);
@@ -301,7 +333,7 @@ test.describe('phone', () => {
     test.setTimeout(90_000);
     const site = await serveMusic(page);
     const other: string[] = [];
-    page.on('request', (r) => { const u = r.url(); if (!u.startsWith('http://localhost') && !u.startsWith('data:') && !u.startsWith('blob:') && !u.startsWith(MUSIC_BASE)) other.push(u); });
+    page.on('request', (r) => { const u = r.url(); if (!u.startsWith('http://localhost') && !u.startsWith('data:') && !u.startsWith('blob:') && !isMusicUrl(u)) other.push(u); });
     await seedList(page);
     const dialogs = await openNewLayout(page);
     await phoneSize(page);
@@ -381,7 +413,7 @@ test('F15. review round 1 (L3): a Clear in the middle of an add ends it at once;
   const dialogs = await openApp(page);
   let release!: () => void;
   site.hold = new Promise<void>((r) => (release = r));
-  site.holdPath = 'tracks/test-ember.ogg'; // the fifth: the first four come in as one batch, then the add waits on it
+  site.holdPath = 'aetheria-music-2/tracks/test-ember.ogg'; // the fifth: the first four come in as one batch, then the add waits on it
   const block = page.getByTestId('classic-free-music');
   await block.getByRole('button', { name: 'All 5: add 5 tracks', exact: true }).click();
   await expect.poll(async () => (await libraryState(page)).libraryIds.length, { timeout: 30_000 }).toBe(4);
@@ -435,17 +467,17 @@ test('F10. classic: the three buttons add their groups; the line and Stop under 
   expect(dialogs).toEqual([]);
 });
 
-test('F12. the shipped list (no test list): 222 tracks, 81 instrumentals and 141 songs (v16.14.6), their sizes; nothing fetched', async ({ page }) => {
+test('F12. the shipped list (no test list): 396 tracks, 86 instrumentals and 310 songs (v16.15), their sizes; nothing fetched', async ({ page }) => {
   test.setTimeout(90_000);
   const site = await serveMusic(page);
   const dialogs = await openNewLayout(page);
   await phoneSize(page);
   await openFreePanel(page);
-  await expect(sheet(page).getByTestId('free-group-all')).toContainText(/^All 222 tracks222 tracks · 8\d\d MB · 1\d\.\d h/);
-  await expect(sheet(page).getByTestId('free-group-instrumental')).toContainText('81 tracks · 3');
-  await expect(sheet(page).getByTestId('free-group-song')).toContainText('141 tracks · 5');
+  await expect(sheet(page).getByTestId('free-group-all')).toContainText(/^All 396 tracks396 tracks · 1,5\d\d MB · 2\d\.\d h/);
+  await expect(sheet(page).getByTestId('free-group-instrumental')).toContainText('86 tracks · 3');
+  await expect(sheet(page).getByTestId('free-group-song')).toContainText('310 tracks · 1,2');
   await sheet(page).getByTestId('free-choose').click();
-  await expect(sheet(page).getByTestId('free-track')).toHaveCount(222);
+  await expect(sheet(page).getByTestId('free-track')).toHaveCount(396);
   expect(site.hits).toEqual([]);
   expect(dialogs).toEqual([]);
 });

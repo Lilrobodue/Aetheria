@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
-  MUSIC_BASE, parseFreeList, missingOf, groupViews, parseEnvelope, envelopeBytes, songOf, fileNameOf, isMusicUrl, audioUrl, envUrl,
+  MUSIC_BASE, MUSIC_URL_RE, siteBase, parseFreeList, missingOf, groupViews, parseEnvelope, envelopeBytes, songOf, fileNameOf, isMusicUrl, audioUrl, envUrl,
   words, statusLine, IDLE_STATUS, PLAYLIST_NAMES, length,
 } from './model.ts';
 import type { FreeTrack, FreeMusicStatus } from './model.ts';
@@ -52,6 +52,20 @@ const row = (o: Partial<Record<string, unknown>> = {}) => ({
   ok(noEnv && noEnv.env === undefined, 'an envelope path that is not a .env file is dropped (the track stays)');
   eq(parseFreeList({ tracks: [row({ title: '  Neon Ronin ' })] })[0].title, 'Neon Ronin', 'the title is trimmed');
   eq(parseFreeList({ tracks: [row({ fractalAnalysis: [1] })] })[0].fractalAnalysis, undefined, 'a fractal analysis that is not an object is dropped');
+  // v16.15 (Aetheria's 396): a row may name its music site; the first site's rows don't.
+  ok(!('site' in good[0]), 'v16.15: a row without a site is on the first (no site field)');
+  for (const s of ['aetheria-music-2', 'aetheria-music-9', 'aetheria-music-10', 'aetheria-music-99'])
+    eq(parseFreeList({ tracks: [row({ site: s })] })[0]?.site, s, `v16.15: site ${s} is kept`);
+  const first = parseFreeList({ tracks: [row({ site: 'aetheria-music' })] });
+  ok(first.length === 1 && !('site' in first[0]), 'v16.15: naming the first site is the same as naming none');
+  for (const s of ['aetheria-music-1', 'aetheria-music-0', 'aetheria-music-02', 'aetheria-music-100', 'aetheria-musicx', 'aetheria-music-2x',
+    'Aetheria-Music-2', 'aetheria-reader', 'titirsa', '', '../aetheria-music-2', 'aetheria-music-2/', 2, null, true, ['aetheria-music-2']])
+    eq(parseFreeList({ tracks: [row({ site: s })] }).length, 0, `v16.15: a row on site ${JSON.stringify(s)} is left out`);
+  eq(parseFreeList({ tracks: [row(), row({ id: 'aetheria-b', site: 'aetheria-music-2' })] }).map((t) => t.site ?? '1'), ['1', 'aetheria-music-2'],
+    'v16.15: the same file on two sites is two files');
+  eq(parseFreeList({ tracks: [row({ site: 'aetheria-music-2' }), row({ id: 'aetheria-b', site: 'aetheria-music-2' })] }).length, 1,
+    'v16.15: a file seen before on the same site is left out');
+  eq(parseFreeList({ tracks: [row(), row({ site: 'aetheria-music-2', file: 'tracks/b.ogg' })] }).length, 1, 'v16.15: an id is one track across every site');
 }
 
 // ---- 2. Groups and what's missing ----
@@ -138,6 +152,21 @@ const LIST: FreeTrack[] = parseFreeList({
   eq(envUrl(t), MUSIC_BASE + 'tracks/neon-ronin.env', 'the envelope address');
   eq(envUrl({ ...t, env: undefined }), null, 'no envelope address without one');
   ok(isMusicUrl(audioUrl(t)) && !isMusicUrl('https://big-banana-studios.github.io/aetheria-reader/x.ogg') && !isMusicUrl('https://aetheria432.com/tracks/a.ogg'), 'only the music site is the music');
+  // v16.15: a track on the second site comes from there, its envelope too; the first site's from the first.
+  const t2 = parseFreeList({ tracks: [row({ site: 'aetheria-music-2' })] })[0];
+  eq(audioUrl(t2), 'https://big-banana-studios.github.io/aetheria-music-2/tracks/neon-ronin.ogg', 'v16.15: a second-site track\'s audio address');
+  eq(envUrl(t2), 'https://big-banana-studios.github.io/aetheria-music-2/tracks/neon-ronin.env', 'v16.15: and its envelope\'s');
+  eq(audioUrl(LIST[1]), 'https://big-banana-studios.github.io/aetheria-music/tracks/b.ogg', 'v16.15: a first-site track still from the first');
+  eq(siteBase(), MUSIC_BASE, 'v16.15: the first site is MUSIC_BASE');
+  for (const u of ['https://big-banana-studios.github.io/aetheria-music/tracks/a.ogg', 'https://big-banana-studios.github.io/aetheria-music-2/tracks/a.env',
+    'https://big-banana-studios.github.io/aetheria-music-99/library.json'])
+    ok(isMusicUrl(u), `v16.15: music: ${u}`);
+  for (const u of ['https://big-banana-studios.github.io/aetheria-music-1/tracks/a.ogg', 'https://big-banana-studios.github.io/aetheria-music-100/tracks/a.ogg',
+    'https://big-banana-studios.github.io/aetheria-musicx/tracks/a.ogg', 'https://big-banana-studios.github.io/aetheria-music-2x/a.ogg',
+    'https://big-banana-studios.github.io/aetheria-music', 'http://big-banana-studios.github.io/aetheria-music/tracks/a.ogg',
+    'https://big-banana-studios.github.io.example.com/aetheria-music/a.ogg', 'https://example.com/?u=https://big-banana-studios.github.io/aetheria-music/a.ogg',
+    'https://big-banana-studios.github.io/titirsa/a.ogg'])
+    ok(!isMusicUrl(u), `v16.15: not music: ${u}`);
 }
 
 // ---- 5. Words ----
@@ -172,9 +201,35 @@ const LIST: FreeTrack[] = parseFreeList({
 {
   const raw = JSON.parse(readFileSync(join(HERE, 'aetheria222.json'), 'utf8'));
   const list = parseFreeList(raw);
-  eq(raw.tracks.length, 222, 'the shipped list has 222 rows');
-  eq(list.length, 222, 'and every one holds together');
-  eq([list.filter((t) => t.kind === 'instrumental').length, list.filter((t) => t.kind === 'song').length], [81, 141], '81 instrumentals, 141 songs (v16.14.6)');
+  eq(raw.tracks.length, 396, 'the shipped list has 396 rows (v16.15)');
+  eq(list.length, 396, 'and every one holds together');
+  eq([list.filter((t) => t.kind === 'instrumental').length, list.filter((t) => t.kind === 'song').length], [86, 310], '86 instrumentals, 310 songs (v16.15)');
+  // v16.15 (the user, 30 Nov 2026): the 222 stay on the first site as they were; 174 more on the second: the 166 songs they
+  // kept from the Wez Clarke set (Manifest. a must), and the 8 they added that day (3 songs, 5 instrumentals).
+  const site2 = list.filter((t) => t.site);
+  eq([list.length - site2.length, site2.length], [222, 174], 'v16.15: 222 on the first site, 174 on the second');
+  eq([...new Set(site2.map((t) => t.site))], ['aetheria-music-2'], 'v16.15: the second site is aetheria-music-2');
+  eq(raw.tracks.filter((r: { site?: string }) => r.site === 'aetheria-music').length, 0, "v16.15: the first site's rows name no site");
+  eq(list.find((t) => t.title === 'Manifest.')?.site, 'aetheria-music-2', 'v16.15: Manifest. is in (the user: "for sure"), on the second site');
+  const ADDED = { 'Six Feet Under the Hum': 'song', 'Same Flag, Different Dirt': 'song', 'Last Store on the Left': 'song', 'Dream a Dream': 'instrumental',
+    'Evidence of a Good Time': 'instrumental', 'Not This': 'instrumental', "What's Down Here?": 'instrumental', 'You Hear That?': 'instrumental' };
+  eq(Object.keys(ADDED).map((n) => list.find((t) => t.title === n)?.kind), Object.values(ADDED), "v16.15: the 8 added on 30 Nov are in, each as its kind");
+  // v16.15 (the user, 30 Nov 2026: "Correct the titles please"): 14 titles corrected; their ids and files as they were.
+  const FIXED: Record<string, string> = {
+    'aetheria-cant-be-texting': "Can't Be Texting", 'aetheria-first-light': 'First Light', 'aetheria-getting-it-right': 'Getting It Right',
+    'aetheria-grown-into-you': 'Grown Into You', 'aetheria-introduced': 'Introduced', 'aetheria-soul-recognition': 'Soul Recognition',
+    'aetheria-evidence-of-a-good-time': 'Evidence of a Good Time', 'aetheria-minds-eye': "Mind's Eye", 'aetheria-warriors-rest': "Warrior's Rest",
+    'aetheria-safe-to-land-r-b': 'Safe to Land (R&B)', 'aetheria-let-it-hurt': 'Let It Hurt', 'aetheria-country-blues-cruelyoudo': 'Cruel You Do (Country Blues)',
+    'aetheria-static-nation-wbg': 'Static Nation', 'aetheria-spin-down-goe': 'Spin Down',
+  };
+  eq(Object.keys(FIXED).map((id) => list.find((t) => t.id === id)?.title), Object.values(FIXED), 'v16.15: the 14 corrected titles');
+  eq(Object.keys(FIXED).map((id) => list.find((t) => t.id === id)?.file), Object.keys(FIXED).map((id) => `tracks/${id.slice(9)}.ogg`), 'v16.15: their files as they were');
+  eq(site2.filter((t) => /[A-Z]{3}/.test(t.title) && t.title === t.title.toUpperCase()).map((t) => t.title), [], 'v16.15: no new title all in capitals');
+  for (const site of ['aetheria-music', 'aetheria-music-2']) {
+    const on = list.filter((t) => (t.site ?? 'aetheria-music') === site);
+    const mb = on.reduce((n, t) => n + t.size, 0) / 1e6;
+    ok(mb < 900, `v16.15: ${site}'s audio is well under a Pages site's 1 GB (${mb.toFixed(0)} MB)`);
+  }
   // v16.14.5 (the user, 30 Nov 2026): 11 tracks swapped for 11 from their Gnosis for aetheria set, and three instrumentals
   // that had been filed as songs moved.
   const swapTitles = new Set(list.map((t) => t.title));
@@ -209,7 +264,7 @@ const LIST: FreeTrack[] = parseFreeList({
   eq(songs.filter((s) => needsRescan(s)).map((s) => s.name), [], "none is offered to Scan again");
   eq(list.filter((t) => !t.env).map((t) => t.title), [], 'every track has its envelope file');
   const mbAll = list.reduce((n, t) => n + t.size, 0) / 1e6;
-  ok(mbAll > 800 && mbAll < 900, `about 844 MB in all (${mbAll.toFixed(0)})`);
+  ok(mbAll > 1450 && mbAll < 1600, `about 1,531 MB in all (${mbAll.toFixed(0)})`);
   eq(list.filter((t) => /Web Of Deceit/i.test(t.title)).length, 0, 'Web of Deceit is out (the review, 15 Nov)');
   ok(list.some((t) => t.title === 'Gotta Kill my Ego') && list.some((t) => t.title === 'Dark Horizons To The West') && list.some((t) => t.title === 'The Edge of Darkness'), "the user's picks are in");
   eq(list.filter((t) => /\b(MV|WV|FE|Mcv|Edit)\)?$/.test(t.title)).map((t) => t.title), [], 'decision 6 A: no version tags');
@@ -243,7 +298,15 @@ const LIST: FreeTrack[] = parseFreeList({
   ok(answered('https://aetheria432.com/images/icon-192x192.png'), 'its images: still answered (cache-first)');
   ok(answered('https://aetheria432.com/', 'navigate'), 'a navigation: still answered');
   ok(answered('https://big-banana-studios.github.io/aetheria-reader/app.js'), 'another site of the organisation: as before');
-  ok(/const MUSIC_BASE = 'https:\/\/big-banana-studios\.github\.io\/aetheria-music\/';/.test(src) && src.includes(MUSIC_BASE), "the worker's music address is model.ts's MUSIC_BASE");
+  // v16.15: every music site is passed by; the worker's pattern is model.ts's, character for character.
+  const S2 = 'https://big-banana-studios.github.io/aetheria-music-2/';
+  ok(!answered(S2 + 'tracks/neon-ronin.ogg') && !answered(S2 + 'tracks/neon-ronin.env') && !answered(S2 + 'library.json'), 'v16.15: the second site: not answered');
+  ok(!answered('https://big-banana-studios.github.io/aetheria-music-42/index.html'), 'v16.15: a later music site: not answered');
+  ok(answered('https://big-banana-studios.github.io/aetheria-musicx/app.js') && answered('https://big-banana-studios.github.io/aetheria-music-100/app.js'),
+    'v16.15: a near miss is not a music site: as before');
+  const m = /^const MUSIC_RE = (\/.+\/);$/m.exec(src);
+  eq(m?.[1], String(MUSIC_URL_RE), "v16.15: the worker's music pattern is model.ts's MUSIC_URL_RE");
+  ok(!/MUSIC_BASE/.test(src.replace(/^\/\/.*$/gm, '')), 'v16.15: the worker no longer has a single music address');
 }
 
 console.log(`free music: ${pass} passed, ${fail} failed`);

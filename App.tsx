@@ -9545,7 +9545,7 @@ registerProcessor('wav-capture', WavCapture);
     return filled;
   };
   /** v16.13: add the free music: a group's missing tracks (`what`), or one track (`what` 'one', `oneId`). One download
-   *  at a time from the music site alone (MUSIC_BASE; the worker passes those by), each checked against the list's size,
+   *  at a time from the music sites alone (each track's own, v16.15; the worker passes those by), each checked against the list's size,
    *  with its envelope file; appended in batches; then the playlists. A failed or short download stops the add (what is
    *  in stays in), and so does a save of the audio that fails meanwhile (round 1 L2); Stop and a Clear end it too (a
    *  Clear at once, round 1 L3). Nothing runs before the library's restore has settled; one add at a time, released in a
@@ -11925,7 +11925,7 @@ registerProcessor('wav-capture', WavCapture);
             <div className="w-8 h-8 rounded-full bg-gold-500 animate-pulse-slow flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.5)]">
               <Activity className="text-slate-950 w-5 h-5" />
             </div>
-            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.14.6</span></h1>
+            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.15</span></h1>
           </div>
           <div className="flex items-center gap-1 sm:gap-4">
              

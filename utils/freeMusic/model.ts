@@ -1,19 +1,31 @@
 // utils/freeMusic/model.ts (v16.13, "Aetheria's 222"; review page aeb068c3, the user's answers of 15 Nov 2026)
 //
-// Aetheria's own music, free: 222 tracks (81 instrumentals, 141 songs since v16.14.6, OGG Opus 128 kbps) on their own GitHub Pages
-// site (decision 1 A), that a listener adds to their library (2 A) as a group or one by one (3 A). The app ships the
+// Aetheria's own music, free: 396 tracks since v16.15 (86 instrumentals, 310 songs; OGG Opus 128 kbps) on their own GitHub Pages
+// sites (decision 1 A), that a listener adds to their library (2 A) as a group or one by one (3 A). The app ships the
 // track list (aetheria222.json): each track's fixed id, title, length, size and the Deep Scan reading the app itself
 // made of that very file (4 A, desktop Chrome, DEEP_SCAN_RATE: the crystal any device would read), its key, and the
 // name of its envelope file beside the audio. The download is App's (addFreeMusic): it fetches only when a listener
-// taps Add, from MUSIC_BASE alone, and the service worker never stores those requests (public/sw.js, v16.13).
+// taps Add, from the music sites alone, and the service worker never stores those requests (public/sw.js, v16.13).
+// v16.15 (Aetheria's 396, the user's answers of 30 Nov 2026): 174 more tracks (166 songs from the Wez Clarke set as the
+// user chose them, and the 3 songs and 5 instrumentals they added that day), on a second Pages site because one site
+// holds at most 1 GB. A row names its site in `site` when it isn't the first; the 222's rows stay as they were.
 // Pure: the list's check, the groups and what is missing from a library, the envelope file's reader, the Song fields,
 // and every word the panel, the classic block and the toasts say.
 
 import type { BandEnvelope, Song } from '../../types';
 
-/** The music site (decision 1 A): its own Pages site in the Big Banana Studios organisation. */
+/** The music sites (decision 1 A): Pages sites in the Big Banana Studios organisation. */
 export const MUSIC_ORIGIN = 'https://big-banana-studios.github.io';
-export const MUSIC_BASE = `${MUSIC_ORIGIN}/aetheria-music/`;
+/** The first music site, the 222's: a row without `site` lives here. */
+export const MUSIC_SITE = 'aetheria-music';
+export const MUSIC_BASE = `${MUSIC_ORIGIN}/${MUSIC_SITE}/`;
+/** v16.15: a music site's name, the first's or aetheria-music-2 to -99. A third site later is a repo and its rows,
+ *  with no code change. */
+const SITE_RE = /^aetheria-music(?:-(?:[2-9]|[1-9]\d))?$/;
+/** Any music site's address (public/sw.js's MUSIC_RE is this same pattern). Not the organisation's other sites. */
+export const MUSIC_URL_RE = /^https:\/\/big-banana-studios\.github\.io\/aetheria-music(?:-(?:[2-9]|[1-9]\d))?\//;
+/** A music site's address, the first's when none is named. */
+export const siteBase = (site: string = MUSIC_SITE): string => `${MUSIC_ORIGIN}/${site}/`;
 /** Every free track's id starts so (`aetheria-<slug>`): fixed, so a track already added is never added twice. */
 export const FREE_ID_PREFIX = 'aetheria-';
 const ID_RE = /^aetheria-[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -29,8 +41,10 @@ export const GROUPS: readonly FreeGroup[] = ['all', 'instrumental', 'song'];
 export interface FreeTrack {
   id: string;
   title: string;
-  /** Its path under MUSIC_BASE. */
+  /** Its path on its music site. */
   file: string;
+  /** v16.15: its music site, when it isn't the first (MUSIC_SITE); absent for the first site's rows. */
+  site?: string;
   kind: FreeKind;
   /** Seconds. */
   duration: number;
@@ -48,7 +62,7 @@ export interface FreeTrack {
   musicKey?: string;
   keyConfidence?: number;
   chromaVersion?: number;
-  /** Its envelope file under MUSIC_BASE (Deep Scan's band envelope), if it has one. */
+  /** Its envelope file on its music site (Deep Scan's band envelope), if it has one. */
   env?: string;
 }
 
@@ -56,7 +70,8 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** The list as shipped, checked row by row: a row that doesn't hold together is left out (never half-used), and an id
- *  or a file seen before is left out too. The order is the list's. */
+ *  or a file seen before (on the same site) is left out too. A row naming a site that isn't a music site is left out:
+ *  nothing is ever fetched from a guessed place. The order is the list's. */
 export function parseFreeList(raw: unknown): FreeTrack[] {
   const rows = isObj(raw) && Array.isArray(raw.tracks) ? raw.tracks : [];
   const out: FreeTrack[] = [];
@@ -64,10 +79,12 @@ export function parseFreeList(raw: unknown): FreeTrack[] {
   const files = new Set<string>();
   for (const r of rows) {
     if (!isObj(r)) continue;
-    const { id, title, file, kind, duration, size, harmonicFreq, closestSolfeggio, harmonicDeviation, scanRate } = r;
+    const { id, title, file, kind, duration, size, harmonicFreq, closestSolfeggio, harmonicDeviation, scanRate, site } = r;
     if (typeof id !== 'string' || !ID_RE.test(id) || id.length > 120 || ids.has(id)) continue;
     if (typeof title !== 'string' || !title.trim() || title.length > 120) continue;
-    if (typeof file !== 'string' || !FILE_RE.test(file) || files.has(file)) continue;
+    if (site !== undefined && (typeof site !== 'string' || !SITE_RE.test(site))) continue;
+    const where = `${site ?? MUSIC_SITE}/${file}`;
+    if (typeof file !== 'string' || !FILE_RE.test(file) || files.has(where)) continue;
     if (kind !== 'instrumental' && kind !== 'song') continue;
     if (!isNum(duration) || duration <= 0 || !isNum(size) || size <= 0 || !Number.isInteger(size)) continue;
     if (!isNum(harmonicFreq) || harmonicFreq <= 0 || !isNum(closestSolfeggio) || closestSolfeggio <= 0) continue;
@@ -89,8 +106,9 @@ export function parseFreeList(raw: unknown): FreeTrack[] {
       t.chromaVersion = r.chromaVersion;
     }
     if (typeof r.env === 'string' && ENV_RE.test(r.env)) t.env = r.env;
+    if (typeof site === 'string' && site !== MUSIC_SITE) t.site = site;
     ids.add(id);
-    files.add(file);
+    files.add(where);
     out.push(t);
   }
   return out;
@@ -131,11 +149,13 @@ export function groupViews(list: readonly FreeTrack[], has: (id: string) => bool
   return v;
 }
 
-export const audioUrl = (t: FreeTrack, base: string = MUSIC_BASE): string => base + t.file;
-export const envUrl = (t: FreeTrack, base: string = MUSIC_BASE): string | null => (t.env ? base + t.env : null);
+/** A track's audio and envelope addresses, on its own music site (v16.15). */
+export const audioUrl = (t: FreeTrack, base: string = siteBase(t.site)): string => base + t.file;
+export const envUrl = (t: FreeTrack, base: string = siteBase(t.site)): string | null => (t.env ? base + t.env : null);
 
-/** True for a request the free music makes (the service worker passes these by; tests' routes match them). */
-export const isMusicUrl = (url: string): boolean => url.startsWith(MUSIC_BASE);
+/** True for a request the free music makes, on any music site (the service worker passes these by; tests' routes
+ *  match them). */
+export const isMusicUrl = (url: string): boolean => MUSIC_URL_RE.test(url);
 
 /** An envelope file: "AEV1", the frames per second (uint16, little-endian), then the four bands (sub, bass, mid, high),
  *  each a uint32 length and that many bytes. null for anything else (the track then simply has no envelope). */
