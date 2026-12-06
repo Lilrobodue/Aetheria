@@ -11925,7 +11925,7 @@ registerProcessor('wav-capture', WavCapture);
             <div className="w-8 h-8 rounded-full bg-gold-500 animate-pulse-slow flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.5)]">
               <Activity className="text-slate-950 w-5 h-5" />
             </div>
-            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.15</span></h1>
+            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.15.1</span></h1>
           </div>
           <div className="flex items-center gap-1 sm:gap-4">
              
@@ -14235,7 +14235,8 @@ registerProcessor('wav-capture', WavCapture);
                 <div className="text-[9px] text-slate-600 tracking-[.2em] uppercase text-center mb-3">Interactive Simulations</div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { href: 'https://big-banana-studios.github.io/aetheria-voxel/', icon: '🧊', title: 'Resonance of the Spheres', sub: 'Voxel meditation PWA · Muse S, Athena & Polar H10' },
+                    // v16.15.1 (the user, 6 Dec 2026): Paperless takes Resonance of the Spheres' place. More › Links has the same row.
+                    { href: 'https://big-banana-studios.github.io/Paperless/', icon: '✉️', title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk' },
                     { href: 'https://lilrobodue.github.io/Lewis-Vortex-Model/', icon: '🌀', title: 'Lewis Vortex Model', sub: 'Formation Theory' },
                     { href: 'https://lilrobodue.github.io/Unified-Scale-Navigator/', icon: '🔬', title: 'Unified Scale Navigator', sub: 'Quantum to cosmic' },
                     { href: 'https://lilrobodue.github.io/HRV-Coherence-Visualizer/', icon: '💓', title: 'HRV Coherence Visualizer', sub: 'Heart rate variability' },

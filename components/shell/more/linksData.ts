@@ -64,7 +64,9 @@ export const LINK_SECTIONS: ReadonlyArray<LinkSection> = [
   {
     section: 'Interactive Simulations',
     items: [
-      { title: 'Resonance of the Spheres', sub: 'Voxel meditation PWA · Muse S, Athena & Polar H10', href: 'https://big-banana-studios.github.io/aetheria-voxel/' },
+      // v16.15.1 (the user, 6 Dec 2026): Paperless, the studio's pixel-art letter game, takes Resonance of the
+      // Spheres' place. Classic's panel has the same row.
+      { title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk', href: 'https://big-banana-studios.github.io/Paperless/' },
       { title: 'Lewis Vortex Model', sub: 'Formation Theory', href: 'https://lilrobodue.github.io/Lewis-Vortex-Model/' },
       { title: 'Unified Scale Navigator', sub: 'Quantum to cosmic', href: 'https://lilrobodue.github.io/Unified-Scale-Navigator/' },
       { title: 'HRV Coherence Visualizer', sub: 'Heart rate variability', href: 'https://lilrobodue.github.io/HRV-Coherence-Visualizer/' },
