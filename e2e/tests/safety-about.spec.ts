@@ -449,7 +449,7 @@ test.describe('phone', () => {
     const dialogs = await playingSeeded(page);
     await openMorePage(page, 'about');
     const about = page.getByTestId('more-about');
-    await expect(page.getByTestId('about-version')).toHaveText('Version v16.15.1 · new layout');
+    await expect(page.getByTestId('about-version')).toHaveText('Version v16.15.2 · new layout');
     await expect(about).toContainText('Nothing about your listening sessions leaves your device.');
     // The suite blocks service workers: not saved, and nothing to ask for an update.
     await expect(page.getByTestId('about-offline')).toContainText('Not saved for offline use yet');
@@ -568,7 +568,7 @@ test.describe('phone', () => {
     await page.evaluate(() => {
       const sw = (window as any).__sw;
       sw.setController(true);
-      sw.keys = ['aetheria-v16.15.1-offline'];
+      sw.keys = ['aetheria-v16.15.2-offline'];
       navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
     });
     await expect.soft(offline, 'a new controller').toContainText('Works offline');
@@ -576,7 +576,7 @@ test.describe('phone', () => {
     await page.evaluate(() => ((window as any).__sw.keys = []));
     await reopen();
     await page.evaluate(() => {
-      (window as any).__sw.keys = ['aetheria-v16.15.1-offline'];
+      (window as any).__sw.keys = ['aetheria-v16.15.2-offline'];
       navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'OFFLINE_READY', added: 0, total: 9 } }));
     });
     await expect.soft(offline, "the worker's cached message").toContainText('Works offline');
@@ -585,7 +585,7 @@ test.describe('phone', () => {
     await reopen();
     await page.evaluate(() => {
       const sw = (window as any).__sw;
-      sw.keys = ['aetheria-v16.15.1-offline'];
+      sw.keys = ['aetheria-v16.15.2-offline'];
       sw.active.state = 'activated';
       sw.active.dispatchEvent(new Event('statechange'));
     });
@@ -595,12 +595,12 @@ test.describe('phone', () => {
 
   test('S5e. only this version\'s offline cache counts: another version\'s says "Not saved for offline use yet"', async ({ page }) => {
     test.setTimeout(150_000);
-    await stubServiceWorker(page, { controller: true, keys: ['aetheria-v16.14.6-offline', 'aetheria-v16.15-offline', 'aetheria-v16.15.2-offline'] });
+    await stubServiceWorker(page, { controller: true, keys: ['aetheria-v16.15-offline', 'aetheria-v16.15.1-offline', 'aetheria-v16.15.3-offline'] });
     const dialogs = await playingSeeded(page);
     await openMorePage(page, 'about');
     const offline = page.getByTestId('about-offline');
     await expect(offline, "another version's cache").toContainText('Not saved for offline use yet');
-    await page.evaluate(() => ((window as any).__sw.keys = ['aetheria-v16.15-offline', 'aetheria-v16.15.1-offline']));
+    await page.evaluate(() => ((window as any).__sw.keys = ['aetheria-v16.15.1-offline', 'aetheria-v16.15.2-offline']));
     await page.getByRole('button', { name: 'Back to More', exact: true }).click();
     await openMorePage(page, 'about');
     await expect(offline, "this version's").toContainText('Works offline');
@@ -709,11 +709,21 @@ test.describe('phone', () => {
     const mAt = classicLinks.links.findIndex((l) => l.href === studioMusic.href);
     expect(classicLinks.links[mAt], 'the studio music row').toEqual(studioMusic);
     expect(classicLinks.links[mAt - 1]?.title, 'after Spotify').toBe('Aetheria on Spotify');
-    // v16.15.1: Paperless takes Resonance of the Spheres' place, first in Interactive Simulations.
+    // v16.15.2: Sophia's section is Companions (Mira, then Sophia), then Games (Paperless), then Books; Paperless is
+    // no longer in Interactive Simulations, which starts with Lewis Vortex Model.
+    expect(classicLinks.sections.slice(0, 4), 'the first four sections').toEqual(['Apps & Tools', 'Companions', 'Games', 'Books']);
+    expect(classicLinks.sections, 'no Sophia section').not.toContain('Sophia');
+    const companions = [
+      { href: 'https://big-banana-studios.github.io/aetheria-companion/', title: 'Mira', sub: 'Voice companion — the courier from Paperless, off duty' },
+      { href: 'https://aetheriasos.com', title: 'Sophia', sub: 'Your personal AI companion — runs locally, no cloud' },
+    ];
+    const cAt = classicLinks.links.findIndex((l) => l.href === companions[0].href);
+    expect(classicLinks.links.slice(cAt, cAt + 2), 'the Companions rows').toEqual(companions);
     const paperless = { href: 'https://big-banana-studios.github.io/Paperless/', title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk' };
-    const pAt = classicLinks.links.findIndex((l) => l.href === paperless.href);
-    expect(classicLinks.links[pAt], 'the Paperless row').toEqual(paperless);
-    expect(classicLinks.links[pAt + 1]?.title, 'before Lewis Vortex Model').toBe('Lewis Vortex Model');
+    expect(classicLinks.links[cAt + 2], 'Games: the Paperless row, after Sophia').toEqual(paperless);
+    expect(classicLinks.links.filter((l) => l.href === paperless.href), 'Paperless once').toHaveLength(1);
+    const lAt = classicLinks.links.findIndex((l) => l.title === 'Lewis Vortex Model');
+    expect(classicLinks.links[lAt - 1]?.title, 'Interactive Simulations starts with Lewis Vortex Model').toBe('Big Banana Studios Music');
     expect(classicLinks.links.some((l) => (l.href ?? '').includes('aetheria-voxel')), 'no Resonance of the Spheres row').toBe(false);
     // The new layout's page.
     await page.evaluate((k) => localStorage.setItem(k, 'new'), LAYOUT_KEY);

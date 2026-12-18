@@ -11925,7 +11925,7 @@ registerProcessor('wav-capture', WavCapture);
             <div className="w-8 h-8 rounded-full bg-gold-500 animate-pulse-slow flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.5)]">
               <Activity className="text-slate-950 w-5 h-5" />
             </div>
-            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.15.1</span></h1>
+            <h1 className="text-xl md:text-2xl font-serif text-gold-400 tracking-wider">AETHERIA <span className="text-[10px] text-slate-500 ml-2">v16.15.2</span></h1>
           </div>
           <div className="flex items-center gap-1 sm:gap-4">
              
@@ -14140,18 +14140,45 @@ registerProcessor('wav-capture', WavCapture);
                 </div>
               </div>
 
-              {/* Sophia */}
+              {/* Companions (v16.15.2, the user, 18 Dec 2026: was Sophia; Mira first). More › Links has the same rows. */}
               <div>
-                <div className="text-[9px] text-slate-600 tracking-[.2em] uppercase text-center mb-3">Sophia</div>
-                <a href="https://aetheriasos.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-lg hover:border-pink-500/40 transition-all group">
-                  <div className="w-9 h-9 rounded-lg bg-pink-500/10 border border-pink-500/20 flex items-center justify-center shrink-0">
-                    <Sparkles size={16} className="text-pink-400" />
+                <div className="text-[9px] text-slate-600 tracking-[.2em] uppercase text-center mb-3">Companions</div>
+                <div className="space-y-2">
+                  <a href="https://big-banana-studios.github.io/aetheria-companion/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-lg hover:border-cyan-500/40 transition-all group">
+                    <div className="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center shrink-0">
+                      <Mic size={16} className="text-cyan-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm font-medium text-slate-200 group-hover:text-cyan-400 transition-colors">Mira</h4>
+                      <p className="text-[10px] text-slate-500">Voice companion — the courier from Paperless, off duty</p>
+                    </div>
+                    <ChevronRight size={14} className="text-slate-700 group-hover:text-cyan-500 transition-colors shrink-0" />
+                  </a>
+                  <a href="https://aetheriasos.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-lg hover:border-pink-500/40 transition-all group">
+                    <div className="w-9 h-9 rounded-lg bg-pink-500/10 border border-pink-500/20 flex items-center justify-center shrink-0">
+                      <Sparkles size={16} className="text-pink-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm font-medium text-slate-200 group-hover:text-pink-400 transition-colors">Sophia</h4>
+                      <p className="text-[10px] text-slate-500">Your personal AI companion — runs locally, no cloud</p>
+                    </div>
+                    <ChevronRight size={14} className="text-slate-700 group-hover:text-pink-500 transition-colors shrink-0" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Games (v16.15.2, the user, 18 Dec 2026: Paperless, out of Interactive Simulations). */}
+              <div>
+                <div className="text-[9px] text-slate-600 tracking-[.2em] uppercase text-center mb-3">Games</div>
+                <a href="https://big-banana-studios.github.io/Paperless/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-lg hover:border-amber-500/40 transition-all group">
+                  <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                    <Mail size={16} className="text-amber-400" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium text-slate-200 group-hover:text-pink-400 transition-colors">Sophia</h4>
-                    <p className="text-[10px] text-slate-500">Your personal AI companion — runs locally, no cloud</p>
+                    <h4 className="text-sm font-medium text-slate-200 group-hover:text-amber-400 transition-colors">Paperless</h4>
+                    <p className="text-[10px] text-slate-500">Pixel-art courier game PWA · 27 letters, one walk</p>
                   </div>
-                  <ChevronRight size={14} className="text-slate-700 group-hover:text-pink-500 transition-colors shrink-0" />
+                  <ChevronRight size={14} className="text-slate-700 group-hover:text-amber-500 transition-colors shrink-0" />
                 </a>
               </div>
 
@@ -14235,8 +14262,6 @@ registerProcessor('wav-capture', WavCapture);
                 <div className="text-[9px] text-slate-600 tracking-[.2em] uppercase text-center mb-3">Interactive Simulations</div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    // v16.15.1 (the user, 6 Dec 2026): Paperless takes Resonance of the Spheres' place. More › Links has the same row.
-                    { href: 'https://big-banana-studios.github.io/Paperless/', icon: '✉️', title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk' },
                     { href: 'https://lilrobodue.github.io/Lewis-Vortex-Model/', icon: '🌀', title: 'Lewis Vortex Model', sub: 'Formation Theory' },
                     { href: 'https://lilrobodue.github.io/Unified-Scale-Navigator/', icon: '🔬', title: 'Unified Scale Navigator', sub: 'Quantum to cosmic' },
                     { href: 'https://lilrobodue.github.io/HRV-Coherence-Visualizer/', icon: '💓', title: 'HRV Coherence Visualizer', sub: 'Heart rate variability' },
