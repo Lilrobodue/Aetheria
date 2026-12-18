@@ -1,6 +1,6 @@
 // components/shell/more/linksData.ts (v16.4, More › Links)
 //
-// Classic's Links & Resources panel as data: its seven sections in classic's order, each link's title, sub-line and
+// Classic's Links & Resources panel as data: its eight sections in classic's order, each link's title, sub-line and
 // address in classic's words, and the panel's footer. The new layout's Links page renders it; classic's panel keeps
 // its own markup until classic goes (safety-about.spec S7 keeps the two equal meanwhile).
 
@@ -39,9 +39,18 @@ export const LINK_SECTIONS: ReadonlyArray<LinkSection> = [
       { title: 'Big Banana Studios Testers', sub: 'Test our Android apps — each one free with a promo code', href: 'https://big-banana-studios.github.io/Tester-Sign-up/' },
     ],
   },
+  // v16.15.2 (the user, 18 Dec 2026): the Sophia section becomes Companions, with Mira (Aetheria Companion) first,
+  // and Paperless moves out of Interactive Simulations into its own Games section. Classic's panel has the same rows.
   {
-    section: 'Sophia',
-    items: [{ title: 'Sophia', sub: 'Your personal AI companion — runs locally, no cloud', href: 'https://aetheriasos.com' }],
+    section: 'Companions',
+    items: [
+      { title: 'Mira', sub: 'Voice companion — the courier from Paperless, off duty', href: 'https://big-banana-studios.github.io/aetheria-companion/' },
+      { title: 'Sophia', sub: 'Your personal AI companion — runs locally, no cloud', href: 'https://aetheriasos.com' },
+    ],
+  },
+  {
+    section: 'Games',
+    items: [{ title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk', href: 'https://big-banana-studios.github.io/Paperless/' }],
   },
   {
     section: 'Books',
@@ -64,9 +73,6 @@ export const LINK_SECTIONS: ReadonlyArray<LinkSection> = [
   {
     section: 'Interactive Simulations',
     items: [
-      // v16.15.1 (the user, 6 Dec 2026): Paperless, the studio's pixel-art letter game, takes Resonance of the
-      // Spheres' place. Classic's panel has the same row.
-      { title: 'Paperless', sub: 'Pixel-art courier game PWA · 27 letters, one walk', href: 'https://big-banana-studios.github.io/Paperless/' },
       { title: 'Lewis Vortex Model', sub: 'Formation Theory', href: 'https://lilrobodue.github.io/Lewis-Vortex-Model/' },
       { title: 'Unified Scale Navigator', sub: 'Quantum to cosmic', href: 'https://lilrobodue.github.io/Unified-Scale-Navigator/' },
       { title: 'HRV Coherence Visualizer', sub: 'Heart rate variability', href: 'https://lilrobodue.github.io/HRV-Coherence-Visualizer/' },

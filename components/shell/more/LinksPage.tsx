@@ -1,6 +1,6 @@
 // components/shell/more/LinksPage.tsx (v16.4, More › Links; mockup links-phone)
 //
-// Classic's Links & Resources (linksData.ts: its seven sections, their links and the footer, in classic's words) as
+// Classic's Links & Resources (linksData.ts: its eight sections, their links and the footer, in classic's words) as
 // 64 px rows. The whole page sits in ExternalLinkGuard, so in the installed PWA a link opens in the browser rather
 // than replacing the player (the music keeps playing); mailto: goes to the mail app. Static: it never re-renders.
 
